@@ -11,7 +11,7 @@ import KpiTile from '../components/KpiTile.vue'
 const auth = useAuth()
 const { atender, simularHumo } = useAlarmas()
 const { zonas, cargarZonas } = useIluminacion()
-const puedeAtender = computed(() => ['admin', 'operador', 'tecnico'].includes(auth.rol))
+const puedeAtender = computed(() => auth.puede('alarmas.atender'))
 
 const historial = ref([])
 const dias = ref(7)
@@ -68,7 +68,7 @@ const fmt = (d) => new Date(d).toLocaleString('es-MX', { day: '2-digit', month: 
           <span class="h-2.5 w-2.5 rounded-full" :class="activas.length ? 'bg-alarma pulso' : 'bg-menta'" />
           {{ activas.length ? `${activas.length} alarma(s) activa(s)` : 'Sin alarmas activas' }}
         </h2>
-        <div v-if="auth.esAdmin" class="flex items-center gap-2 text-sm">
+        <div v-if="auth.puede('alarmas.simular')" class="flex items-center gap-2 text-sm">
           <label for="zp" class="text-grafito">Probar detector</label>
           <select id="zp" v-model="zonaPrueba" class="input py-1.5 w-48">
             <option v-for="z in zonas" :key="z.clave" :value="z.clave">Piso {{ z.piso }}, {{ z.nombre }}</option>
@@ -80,9 +80,9 @@ const fmt = (d) => new Date(d).toLocaleString('es-MX', { day: '2-digit', month: 
         <li v-for="a in activas" :key="a.clave" class="rounded-md border border-alarma bg-alarma/5 p-4">
           <p class="font-semibold text-alarma">Humo en piso {{ a.zona?.piso }}, {{ a.zona?.nombre ?? a.clave }}</p>
           <p class="text-sm text-grafito">Detectado a las {{ new Date(a.inicio).toLocaleTimeString('es-MX', { hour12: false }) }}</p>
-          <div class="mt-3 flex gap-2">
+          <div v-if="puedeAtender" class="mt-3 flex gap-2">
             <input v-model="notas[a.clave]" class="input py-1.5" placeholder="Nota (opcional): qué se encontró" :aria-label="`Nota para ${a.clave}`" />
-            <button class="btn-primary !bg-alarma whitespace-nowrap py-1.5" :disabled="!puedeAtender" @click="marcar(a.clave)">Marcar atendida</button>
+            <button class="btn-primary !bg-alarma whitespace-nowrap py-1.5" @click="marcar(a.clave)">Marcar atendida</button>
           </div>
         </li>
       </ul>

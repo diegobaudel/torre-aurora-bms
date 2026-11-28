@@ -11,7 +11,7 @@ let cargadas = false
 
 export function useIluminacion() {
   const auth = useAuth()
-  const puedeControlar = computed(() => ['admin', 'operador'].includes(auth.rol))
+  const puedeControlar = computed(() => auth.puede('luces'))
   const porPiso = computed(() => {
     const g = {}
     for (const z of zonas.value) (g[z.piso] ??= []).push(z)

@@ -27,7 +27,7 @@ docs/       Diagramas y capturas
 
 ### 1. Supabase (una sola vez, lo hace una persona)
 1. Crear proyecto en https://supabase.com.
-2. **SQL Editor** → pegar y ejecutar `supabase/migrations/001_init.sql` y luego `supabase/migrations/002_sprint2.sql` (tablas del Sprint 2 y ~11 mil registros de prueba; se puede volver a correr para regenerar los datos).
+2. **SQL Editor** → pegar y ejecutar `supabase/migrations/001_init.sql` y luego `supabase/migrations/002_sprint2.sql` (tablas del Sprint 2 y ~11 mil registros de prueba; se puede volver a correr para regenerar los datos) y al final `supabase/migrations/003_vistas_por_rol.sql` (piso del inquilino y lectura de accesos solo para quien los usa).
 3. **Authentication → Providers → Email**: desactivar "Allow new users to sign up" (los usuarios los crea el admin desde la app).
 4. **Authentication → Users → Add user**: crear el primer usuario (marcar "Auto confirm"). Luego en SQL Editor:
    ```sql
@@ -105,6 +105,18 @@ npm run dev            # http://localhost:5173
 | TAB-26 HU-13 Consumo eléctrico | `web/src/views/Energia.vue`, funciones `consumo_serie` y `consumo_resumen` |
 | TAB-27 HU-15 Alerta de humo | `web/src/views/Seguridad.vue`, `web/src/lib/useAlarmas.js` |
 | TAB-23 HU-05 Acceso por credencial | `web/src/views/Accesos.vue` |
+
+## Vistas por rol
+
+Cada rol entra a su propia pantalla y solo ve lo suyo: lo que no le toca no aparece en el menú ni en las pantallas, y si escribe la dirección a mano lo regresa a su inicio. Las reglas están en un solo archivo, `web/src/lib/permisos.js`, y la base de datos aplica las mismas con RLS.
+
+| Rol | Inicio | Pantallas | Puede |
+| --- | --- | --- | --- |
+| Administrador | Vista general | Todas | Todo, incluido Usuarios y simular humo |
+| Operador | Vista general | Todas menos Usuarios | Luces, temperatura, atender alarmas, probar lector |
+| Técnico | Mantenimiento | Mantenimiento, Climatización, Energía, Alarmas | Atender y cerrar alarmas |
+| Recepción | Recepción | Recepción, Control de accesos, Alarmas | Credenciales, zonas y lector |
+| Inquilino | Mi piso | Mi piso | Solo consultar su piso (el admin se lo asigna en Usuarios) |
 
 ## Forma de trabajo
 

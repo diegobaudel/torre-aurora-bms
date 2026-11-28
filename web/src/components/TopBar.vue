@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { edificio, etiquetaZona } from '../lib/mqtt'
 import { useAlarmas } from '../lib/useAlarmas'
 import { oscuro, alternarTema } from '../lib/tema'
+import { useAuth } from '../stores/auth'
 
 defineEmits(['menu'])
 const route = useRoute()
@@ -14,7 +15,8 @@ onMounted(() => { t = setInterval(() => (ahora.value = new Date()), 1000) })
 onUnmounted(() => clearInterval(t))
 
 const { atender } = useAlarmas()
-const titulos = { '/': 'Vista general', '/iluminacion': 'Iluminación', '/climatizacion': 'Climatización', '/energia': 'Energía', '/seguridad': 'Seguridad y alarmas', '/accesos': 'Control de accesos', '/usuarios': 'Usuarios y roles' }
+const auth = useAuth()
+const titulos = { '/': 'Vista general', '/iluminacion': 'Iluminación', '/climatizacion': 'Climatización', '/energia': 'Energía', '/seguridad': 'Seguridad y alarmas', '/accesos': 'Control de accesos', '/usuarios': 'Usuarios y roles', '/mantenimiento': 'Mantenimiento', '/recepcion': 'Recepción', '/mi-piso': 'Mi piso' }
 const titulo = computed(() => titulos[route.path] ?? '')
 const alarmas = computed(() => Object.keys(edificio.humo))
 </script>
@@ -27,7 +29,7 @@ const alarmas = computed(() => Object.keys(edificio.humo))
       <span class="h-2 w-2 rounded-full bg-superficie pulso" aria-hidden="true" />
       <span class="font-medium">Humo detectado en {{ etiquetaZona(z) }}.</span>
       <span class="hidden sm:inline text-white/80">Verifica la zona y activa el protocolo de evacuación si se confirma.</span>
-      <button class="ml-auto bg-white/15 hover:bg-white/25 rounded px-3 py-1 font-medium" @click="atender(z)">Marcar como atendida</button>
+      <button v-if="auth.puede('alarmas.atender')" class="ml-auto bg-white/15 hover:bg-white/25 rounded px-3 py-1 font-medium" @click="atender(z)">Marcar como atendida</button>
     </div>
 
     <div class="h-16 px-4 lg:px-6 flex items-center gap-4">
@@ -38,11 +40,11 @@ const alarmas = computed(() => Object.keys(edificio.humo))
       <h1 class="text-lg font-semibold tracking-tight">{{ titulo }}</h1>
 
       <div class="ml-auto flex items-center gap-5 text-sm">
-        <span class="hidden md:flex items-center gap-2" :title="edificio.conectado ? 'Conectado al broker MQTT' : 'Sin conexión al broker'">
+        <span v-if="auth.rol !== 'inquilino'" class="hidden md:flex items-center gap-2" :title="edificio.conectado ? 'Conectado al broker MQTT' : 'Sin conexión al broker'">
           <span class="h-2 w-2 rounded-full" :class="edificio.conectado ? 'bg-menta' : 'bg-alarma'" />
           <span class="text-grafito">Broker</span>
         </span>
-        <span class="hidden md:flex items-center gap-2">
+        <span v-if="auth.rol !== 'inquilino'" class="hidden md:flex items-center gap-2">
           <span class="h-2 w-2 rounded-full" :class="edificio.simuladorOnline ? 'bg-menta latido' : 'bg-alarma'" />
           <span class="text-grafito">{{ edificio.simuladorOnline ? 'Sensores en línea' : 'Sensores sin señal' }}</span>
         </span>

@@ -16,7 +16,7 @@ const nombreRol = (id) => ROLES.find((r) => r.id === id)?.txt ?? id
 
 const usuarios = ref([])
 const filtro = ref('')
-const nuevo = ref({ nombre: '', correo: '', password: '', rol: 'operador' })
+const nuevo = ref({ nombre: '', correo: '', password: '', rol: 'operador', piso: 1 })
 const formAbierto = ref(false)
 const msg = ref({ txt: '', error: false })
 const guardando = ref(false)
@@ -53,8 +53,10 @@ async function crear() {
     aviso(txt ?? 'No se pudo crear el usuario', true)
     return
   }
+  // El inquilino solo ve su piso: se guarda en su perfil al crearlo
+  if (nuevo.value.rol === 'inquilino') await supabase.from('perfiles').update({ piso: nuevo.value.piso }).eq('correo', nuevo.value.correo)
   aviso(`Usuario ${nuevo.value.correo} creado`)
-  nuevo.value = { nombre: '', correo: '', password: '', rol: 'operador' }
+  nuevo.value = { nombre: '', correo: '', password: '', rol: 'operador', piso: 1 }
   formAbierto.value = false
   cargar()
 }
@@ -100,12 +102,15 @@ async function guardarNombre(u) {
     <p v-if="msg.txt" role="status" class="panel px-4 py-3 text-sm"
       :class="msg.error ? 'border-alarma text-alarma' : 'border-cian text-cian'">{{ msg.txt }}</p>
 
-    <form v-if="formAbierto" class="panel p-5 grid gap-4 md:grid-cols-2 xl:grid-cols-5 items-end" @submit.prevent="crear">
+    <form v-if="formAbierto" class="panel p-5 grid gap-4 md:grid-cols-2 xl:grid-cols-6 items-end" @submit.prevent="crear">
       <label class="block"><span class="text-sm text-grafito">Nombre completo</span><input v-model="nuevo.nombre" required class="input mt-1" /></label>
       <label class="block"><span class="text-sm text-grafito">Correo</span><input v-model="nuevo.correo" type="email" required class="input mt-1" /></label>
       <label class="block"><span class="text-sm text-grafito">Contraseña inicial</span><input v-model="nuevo.password" type="password" minlength="6" required class="input mt-1" autocomplete="new-password" /></label>
       <label class="block"><span class="text-sm text-grafito">Rol</span>
         <select v-model="nuevo.rol" class="input mt-1"><option v-for="r in ROLES" :key="r.id" :value="r.id">{{ r.txt }}</option></select>
+      </label>
+      <label v-if="nuevo.rol === 'inquilino'" class="block"><span class="text-sm text-grafito">Piso del inquilino</span>
+        <select v-model.number="nuevo.piso" class="input mt-1"><option v-for="n in 5" :key="n" :value="n">Piso {{ n }}</option></select>
       </label>
       <button class="btn-primary" :disabled="guardando">{{ guardando ? 'Creando…' : 'Crear usuario' }}</button>
     </form>
@@ -150,6 +155,11 @@ async function guardarNombre(u) {
               <select :value="u.rol" class="input py-1.5 w-40" :disabled="u.id === auth.usuario.id" :aria-label="`Rol de ${u.nombre}`"
                 @change="actualizar(u, { rol: $event.target.value }, `${u.nombre} ahora es ${nombreRol($event.target.value)}`)">
                 <option v-for="r in ROLES" :key="r.id" :value="r.id">{{ r.txt }}</option>
+              </select>
+              <select v-if="u.rol === 'inquilino'" :value="u.piso ?? ''" class="input py-1.5 w-40 mt-1.5" :aria-label="`Piso de ${u.nombre}`"
+                @change="actualizar(u, { piso: Number($event.target.value) }, `${u.nombre} ahora ve el piso ${$event.target.value}`)">
+                <option value="" disabled>Sin piso asignado</option>
+                <option v-for="n in 5" :key="n" :value="n">Piso {{ n }}</option>
               </select>
             </td>
             <td class="px-4 py-3">

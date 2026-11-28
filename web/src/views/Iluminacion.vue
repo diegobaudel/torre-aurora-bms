@@ -27,7 +27,6 @@ function todoPiso(piso, estado) {
         <span class="text-2xl font-semibold text-tinta tabular-nums">{{ encendidas }}</span>
         de {{ zonas.length }} zonas encendidas
       </p>
-      <p v-if="!puedeControlar" class="text-sm text-grafito">Tu rol solo permite consultar.</p>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -55,8 +54,8 @@ function todoPiso(piso, estado) {
                   : edificio.luces[z.clave] === 'on' ? 'Encendida' : 'Apagada' }}
               </p>
             </div>
-            <button type="button" role="switch" :aria-checked="edificio.luces[z.clave] === 'on'" :aria-label="`Luz de ${z.nombre}, piso ${piso}`"
-              :disabled="!puedeControlar || pendientes[z.clave] === true" @click="cambiar(z)"
+            <button v-if="puedeControlar" type="button" role="switch" :aria-checked="edificio.luces[z.clave] === 'on'" :aria-label="`Luz de ${z.nombre}, piso ${piso}`"
+              :disabled="pendientes[z.clave] === true" @click="cambiar(z)"
               class="relative w-12 h-7 shrink-0 rounded-full transition-colors disabled:opacity-40"
               :class="edificio.luces[z.clave] === 'on' ? 'bg-menta' : 'bg-losa'">
               <span class="absolute top-0.5 h-6 w-6 rounded-full bg-superficie shadow-sm transition-all"

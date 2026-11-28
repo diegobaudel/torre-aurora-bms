@@ -8,6 +8,8 @@ import { promedio, hora, colorTemp } from '../lib/formato'
 import TowerSection from '../components/TowerSection.vue'
 import KpiTile from '../components/KpiTile.vue'
 import TrendChart from '../components/TrendChart.vue'
+import { useAuth } from '../stores/auth'
+const auth = useAuth()
 
 const { zonas, porPiso, pendientes, puedeControlar, cargarZonas, cambiar } = useIluminacion()
 const accesosHoy = ref(null)
@@ -148,7 +150,7 @@ const subsistemas = computed(() => [
           <span class="h-2 w-2 rounded-full" :class="edificio.pausado ? 'bg-calor' : 'bg-menta latido'" />
           {{ edificio.pausado ? 'Gráficas en pausa' : 'En vivo' }}
         </button>
-        <button type="button" class="btn-ghost" :disabled="!fuente.horas.length" @click="exportarCSV">
+        <button v-if="auth.puede('exportar')" type="button" class="btn-ghost" :disabled="!fuente.horas.length" @click="exportarCSV">
           <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3" /></svg>
           Exportar CSV
         </button>
@@ -223,15 +225,14 @@ const subsistemas = computed(() => [
                     : pendientes[z.clave] ? 'Enviando orden…' : edificio.luces[z.clave] === 'on' ? 'Luz encendida' : 'Luz apagada' }}
                 </p>
               </div>
-              <button type="button" role="switch" :aria-checked="edificio.luces[z.clave] === 'on'" :aria-label="`Luz de ${z.nombre}`"
-                :disabled="!puedeControlar || pendientes[z.clave] === true" @click="cambiar(z)"
+              <button v-if="puedeControlar" type="button" role="switch" :aria-checked="edificio.luces[z.clave] === 'on'" :aria-label="`Luz de ${z.nombre}`"
+                :disabled="pendientes[z.clave] === true" @click="cambiar(z)"
                 class="relative w-12 h-7 shrink-0 rounded-full transition-colors disabled:opacity-40"
                 :class="edificio.luces[z.clave] === 'on' ? 'bg-menta' : 'bg-losa'">
                 <span class="absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-all" :class="edificio.luces[z.clave] === 'on' ? 'left-[22px]' : 'left-0.5'" />
               </button>
             </div>
           </div>
-          <p v-if="!puedeControlar" class="mt-3 text-xs text-grafito">Tu rol solo permite consultar. El control de luces es para administradores y operadores.</p>
         </div>
 
         <!-- Tendencias con pestañas -->

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { supabase } from '../lib/supabase'
+import { puede, veRuta, inicioDe } from '../lib/permisos'
 
 // Traduce los errores de Supabase a mensajes claros (HU-01)
 function mensajeError(error) {
@@ -16,6 +17,9 @@ export const useAuth = defineStore('auth', {
   getters: {
     rol: (s) => s.perfil?.rol,
     esAdmin: (s) => s.perfil?.rol === 'admin',
+    inicio: (s) => inicioDe(s.perfil?.rol),
+    puede: (s) => (accion) => puede(s.perfil?.rol, accion),
+    ve: (s) => (ruta) => veRuta(s.perfil?.rol, ruta),
     iniciales: (s) => (s.perfil?.nombre ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase(),
   },
   actions: {

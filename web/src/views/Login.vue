@@ -16,7 +16,7 @@ async function entrar() {
   cargando.value = true
   try {
     await auth.login(correo.value, password.value)
-    router.push('/')
+    router.push(auth.inicio)
   } catch (e) {
     error.value = e.message
   } finally {

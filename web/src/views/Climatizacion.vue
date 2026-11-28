@@ -8,7 +8,7 @@ import { colorTemp, hora } from '../lib/formato'
 import TrendChart from '../components/TrendChart.vue'
 
 const auth = useAuth()
-const puedeOperar = computed(() => ['admin', 'operador'].includes(auth.rol))
+const puedeOperar = computed(() => auth.puede('hvac'))
 const MIN = 18, MAX = 28, TOLERANCIA = 2
 
 const config = ref({})        // { piso: objetivo guardado }
@@ -69,7 +69,7 @@ const series = computed(() => {
 <template>
   <div class="space-y-5">
     <p v-if="msg.txt" role="status" class="panel px-4 py-3 text-sm" :class="msg.error ? 'border-alarma text-alarma' : 'border-menta text-menta'">{{ msg.txt }}</p>
-    <p v-if="!edificio.simuladorOnline" class="panel px-4 py-3 text-sm border-l-4 !border-l-calor">Sin lecturas en vivo: los ajustes se guardan, pero la temperatura no se mueve hasta que el simulador esté encendido.</p>
+    <p v-if="!edificio.simuladorOnline" class="panel px-4 py-3 text-sm border-l-4 !border-l-calor">Sin lecturas en vivo<template v-if="puedeOperar">: los ajustes se guardan, pero</template><template v-else>;</template> la temperatura no se mueve hasta que el simulador esté encendido.</p>
 
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Pisos">
       <article v-for="p in PISOS" :key="p" class="panel p-4 flex flex-col cursor-pointer transition"
@@ -81,21 +81,20 @@ const series = computed(() => {
         </p>
         <p class="text-sm text-grafito">Objetivo actual {{ objetivo(p).toFixed(1) }} °C</p>
 
-        <div class="mt-4 pt-3 border-t border-losa" @click.stop>
+        <div v-if="puedeOperar" class="mt-4 pt-3 border-t border-losa" @click.stop>
           <label :for="`obj-${p}`" class="text-xs text-grafito">Nuevo objetivo</label>
           <div class="mt-1 flex items-center gap-2">
-            <button type="button" class="btn-ghost !px-2.5" :disabled="!puedeOperar" aria-label="Bajar medio grado" @click="ajustar(p, -0.5)">−</button>
-            <input :id="`obj-${p}`" v-model.number="borrador[p]" type="number" :min="MIN" :max="MAX" step="0.5" :disabled="!puedeOperar"
+            <button type="button" class="btn-ghost !px-2.5" aria-label="Bajar medio grado" @click="ajustar(p, -0.5)">−</button>
+            <input :id="`obj-${p}`" v-model.number="borrador[p]" type="number" :min="MIN" :max="MAX" step="0.5" 
               class="input text-center tabular-nums py-1.5" />
-            <button type="button" class="btn-ghost !px-2.5" :disabled="!puedeOperar" aria-label="Subir medio grado" @click="ajustar(p, 0.5)">+</button>
+            <button type="button" class="btn-ghost !px-2.5" aria-label="Subir medio grado" @click="ajustar(p, 0.5)">+</button>
           </div>
-          <input type="range" :min="MIN" :max="MAX" step="0.5" v-model.number="borrador[p]" :disabled="!puedeOperar"
+          <input type="range" :min="MIN" :max="MAX" step="0.5" v-model.number="borrador[p]" 
             class="w-full mt-2 accent-cian" :aria-label="`Objetivo del piso ${p}`" />
-          <button class="btn-primary w-full mt-2 py-1.5 text-sm" :disabled="!puedeOperar || borrador[p] === objetivo(p)" @click="aplicar(p)">Aplicar</button>
+          <button class="btn-primary w-full mt-2 py-1.5 text-sm" :disabled="borrador[p] === objetivo(p)" @click="aplicar(p)">Aplicar</button>
         </div>
       </article>
     </section>
-    <p v-if="!puedeOperar" class="text-sm text-grafito">Tu rol solo permite consultar. Ajustar temperaturas es para administradores y operadores.</p>
 
     <section class="grid gap-5 lg:grid-cols-[1fr_340px]">
       <div class="panel p-5">

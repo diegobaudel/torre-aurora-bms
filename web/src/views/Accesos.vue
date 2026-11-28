@@ -7,8 +7,8 @@ import { useAuth } from '../stores/auth'
 
 const auth = useAuth()
 const { zonas, porPiso, cargarZonas } = useIluminacion()
-const puedeAdministrar = computed(() => ['admin', 'recepcion'].includes(auth.rol))
-const puedeLeer = computed(() => ['admin', 'operador', 'recepcion'].includes(auth.rol))
+const puedeAdministrar = computed(() => auth.puede('credenciales'))
+const puedeLeer = computed(() => auth.puede('lector'))
 const TIPOS = { empleado: 'Empleado', visitante: 'Visitante', proveedor: 'Proveedor' }
 
 const credenciales = ref([])
@@ -147,22 +147,26 @@ const fmt = (d) => new Date(d).toLocaleString('es-MX', { day: '2-digit', month: 
               <span class="text-sm text-grafito">{{ TIPOS[cred.tipo] }}</span>
               <button v-if="puedeAdministrar" class="ml-auto btn-ghost" @click="alternarActiva(cred)">{{ cred.activa ? 'Desactivar credencial' : 'Activar credencial' }}</button>
             </div>
-            <p class="text-sm text-grafito mb-3">Marca las zonas donde esta credencial puede entrar.</p>
-            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <p class="text-sm text-grafito mb-3">{{ puedeAdministrar ? 'Marca las zonas donde esta credencial puede entrar.' : 'Zonas donde esta credencial puede entrar.' }}</p>
+            <div v-if="puedeAdministrar" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <fieldset v-for="(lista, pi) in porPiso" :key="pi" class="rounded-md border border-losa p-3">
                 <legend class="px-1 text-sm font-medium">Piso {{ pi }}</legend>
                 <label v-for="z in lista" :key="z.id" class="flex items-center gap-2 py-1 text-sm cursor-pointer">
-                  <input type="checkbox" class="h-4 w-4 accent-cian" :checked="tiene(cred.id, z.id)" :disabled="!puedeAdministrar" @change="alternarZona(z)" />
+                  <input type="checkbox" class="h-4 w-4 accent-cian" :checked="tiene(cred.id, z.id)" @change="alternarZona(z)" />
                   {{ z.nombre }}
                 </label>
               </fieldset>
             </div>
+            <ul v-else class="flex flex-wrap gap-2 text-sm">
+              <li v-for="z in zonas.filter((x) => tiene(cred.id, x.id))" :key="z.id" class="rounded-md border border-losa px-3 py-1.5">Piso {{ z.piso }}, {{ z.nombre }}</li>
+              <li v-if="!numZonas(cred.id)" class="text-grafito">Sin zonas asignadas.</li>
+            </ul>
           </template>
-          <p v-else class="text-sm text-grafito">Elige una credencial de la lista para ver y cambiar sus zonas.</p>
+          <p v-else class="text-sm text-grafito">Elige una credencial de la lista para ver {{ puedeAdministrar ? 'y cambiar ' : '' }}sus zonas.</p>
         </div>
 
         <!-- Lector simulado -->
-        <div class="panel p-5">
+        <div v-if="puedeLeer" class="panel p-5">
           <h2 class="font-semibold mb-3">Probar lector de tarjeta</h2>
           <form class="flex flex-wrap gap-3 items-end" @submit.prevent="leerTarjeta">
             <label class="flex-1 min-w-48"><span class="text-xs text-grafito">Credencial</span>
@@ -175,7 +179,7 @@ const fmt = (d) => new Date(d).toLocaleString('es-MX', { day: '2-digit', month: 
                 <option v-for="z in zonas" :key="z.id" :value="z.id">Piso {{ z.piso }}, {{ z.nombre }}</option>
               </select>
             </label>
-            <button class="btn-primary" :disabled="!puedeLeer">Pasar tarjeta</button>
+            <button class="btn-primary">Pasar tarjeta</button>
           </form>
           <p v-if="resultado" role="status" class="mt-3 rounded-md px-4 py-3 text-sm font-medium"
             :class="resultado.permitido ? 'bg-menta/15 text-menta' : 'bg-alarma/10 text-alarma'">{{ resultado.texto }}</p>
